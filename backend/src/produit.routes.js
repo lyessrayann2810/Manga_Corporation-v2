@@ -1,6 +1,26 @@
 const express = require("express");
-const router = express.Router();
+const multer = require("multer");
 const prisma = require("./prisma");
+
+const router = express.Router();
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = Date.now() + "-" + file.originalname;
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({ storage });
+
+// UPLOAD image produit
+router.post("/upload", upload.single("image"), (req, res) => {
+  const imageUrl = `http://localhost:3000/uploads/${req.file.filename}`;
+  res.json({ imageUrl });
+});
 
 // GET tous les produits
 router.get("/", async (req, res) => {
@@ -9,27 +29,69 @@ router.get("/", async (req, res) => {
     res.json(produits);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erreur serveur" });
+    res.status(500).json({ message: "Erreur récupération produits" });
   }
 });
 
-// GET produit par id
-router.get("/:id", async (req, res) => {
+// POST ajouter un produit
+router.post("/", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const { nom, prix, description, stock, image } = req.body;
 
-    const produit = await prisma.produit.findUnique({
-      where: { id }
+    const produit = await prisma.produit.create({
+      data: {
+        nom,
+        prix: Number(prix),
+        description: description || "Aucune description",
+        stock: Number(stock) || 0,
+        image,
+      },
     });
 
-    if (!produit) {
-      return res.status(404).json({ message: "Produit introuvable" });
-    }
+    res.status(201).json(produit);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur ajout produit" });
+  }
+});
+
+// UPDATE produit
+router.put("/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { nom, prix, description, stock, image } = req.body;
+
+    const produit = await prisma.produit.update({
+      where: { id },
+      data: {
+        nom,
+        prix: Number(prix),
+        description: description || "Aucune description",
+        stock: Number(stock) || 0,
+        image,
+      },
+    });
 
     res.json(produit);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erreur serveur" });
+    res.status(500).json({ message: "Erreur modification produit" });
+  }
+});
+
+// DELETE produit
+router.delete("/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    await prisma.produit.delete({
+      where: { id },
+    });
+
+    res.json({ message: "Produit supprimé" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur suppression produit" });
   }
 });
 

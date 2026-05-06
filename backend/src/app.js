@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
+
 const produitRoutes = require("./produit.routes");
 
 const app = express();
@@ -7,8 +9,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+
 app.get("/", (req, res) => {
-  res.json({ message: "API OK" });
+  res.json({ message: "API Manga Corporation OK" });
 });
 
 app.use("/produits", produitRoutes);
